@@ -3,16 +3,19 @@ import pymysql
 import logging
 import re
 
-# 配置日志
-logging.basicConfig(
-    level=logging.DEBUG, # 日志级别DEBUG
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
-    datefmt='%Y-%m-%d %H:%M:%S',
-    filename='MySQLDataBaseMange.log',  # 日志文件名
-    filemode='a',  # 追加模式
-    encoding='utf-8'  # 设置编码为 UTF-8
-)
-logger = logging.getLogger(__name__)   # 获取当前模块的 logger
+from agent.logger_config import setup_logger
+logger = setup_logger('texttosql.db')
+
+# # 配置日志
+# logging.basicConfig(
+#     level=logging.DEBUG, # 日志级别DEBUG
+#     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+#     datefmt='%Y-%m-%d %H:%M:%S',
+#     filename='MySQLDataBaseManage.log',  # 日志文件名
+#     filemode='a',  # 追加模式
+#     encoding='utf-8'  # 设置编码为 UTF-8
+# )
+# logger = logging.getLogger(__name__)   # 获取当前模块的 logger
 
 class MySQLDataBaseManage:
     def __init__(self, password: str, database: str, user: str, host: str = 'localhost', port: int = 3306, charset: str = 'utf8mb4') -> None:
@@ -70,7 +73,7 @@ class MySQLDataBaseManage:
         col_str = ', '.join(columns)
         placeholder = ', '.join(['%s'] * len(values))
         self.sql = f"INSERT INTO {table} ({col_str}) VALUES ({placeholder})"
-        logger.debug(f"执行 SQL: {self.sql}, 参数: {values}")
+        logger.info(f"执行 SQL: {self.sql}, 参数: {values}")
         if self.conn is None:
             logger.error("数据库未连接")
             raise ConnectionError("数据库未连接")
@@ -99,7 +102,7 @@ class MySQLDataBaseManage:
 
         params = list(data.values()) + list(condition.values())
         self.sql = f"UPDATE {table} SET {set_clause} WHERE {where_clause}"
-        logger.debug(f"执行 SQL: {self.sql}, 参数: {params}")
+        logger.info(f"执行 SQL: {self.sql}, 参数: {params}")
         if self.conn is None:
             logger.error("数据库未连接")
             raise ConnectionError("数据库未连接")
@@ -123,7 +126,7 @@ class MySQLDataBaseManage:
 
         params = list(condition.values())
         self.sql = f"DELETE FROM {table} WHERE {where_clause}"
-        logger.debug(f"执行 SQL: {self.sql}, 参数: {params}")
+        logger.info(f"执行 SQL: {self.sql}, 参数: {params}")
         if self.conn is None:
             logger.error("数据库未连接")
             raise ConnectionError("数据库未连接")
@@ -142,9 +145,9 @@ class MySQLDataBaseManage:
         self._validate_identifier(table)
         for col in columns:
             self._validate_identifier(col)
-            if condition:
-                for col in condition.keys():
-                    self._validate_identifier(col)
+        if condition:
+            for col in condition.keys():
+                self._validate_identifier(col)
         # SELECT 子句
         select_clause = ', '.join(columns)
         self.sql = f"SELECT {select_clause} FROM {table}"
@@ -154,7 +157,7 @@ class MySQLDataBaseManage:
             where_clause = ' AND '.join([f'{col} = %s' for col in condition.keys()])
             self.sql += f" WHERE {where_clause}"
             params = list(condition.values())
-        logger.debug(f"执行 SQL: {self.sql}, 参数: {params}")
+        logger.info(f"执行 SQL: {self.sql}, 参数: {params}")
         if self.conn is None:
             logger.error("数据库未连接")
             raise ConnectionError("数据库未连接")
